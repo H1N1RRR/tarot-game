@@ -2,29 +2,39 @@
 <html lang="zh">
 <head>
     <meta charset="UTF-8">
-    <title>Fate Tarot - 命运轮回 (完美修复版)</title>
+    <title>Fate Tarot - 命运轮回 (高灵敏度优化版)</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
         @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&display=swap');
 
-        body { 
-            margin: 0; overflow: hidden; 
+        body {
+            margin: 0; overflow: hidden;
             background: radial-gradient(circle at center, #1a0b2e 0%, #000000 100%);
-            font-family: 'Cinzel', serif; 
+            font-family: 'Cinzel', serif;
         }
 
-        #video-container { 
-            position: absolute; bottom: 20px; left: 20px; 
-            width: 160px; height: 120px; z-index: 2; 
-            border: 1px solid rgba(255, 215, 0, 0.3); 
+        #video-container {
+            position: absolute; bottom: 20px; left: 20px;
+            width: 160px; height: 120px; z-index: 2;
+            border: 1px solid rgba(255, 215, 0, 0.3);
             box-shadow: 0 0 15px rgba(0,0,0,0.8);
             transform: scaleX(-1); opacity: 0.7; border-radius: 8px;
         }
 
-        #instruction { 
-            position: absolute; top: 5%; width: 100%; text-align: center; 
+        /* 调试光标：跟随手指，让你知道识别是否成功 */
+        #finger-cursor {
+            position: absolute; width: 20px; height: 20px;
+            border: 2px solid #d4af37; border-radius: 50%;
+            transform: translate(-50%, -50%); pointer-events: none;
+            z-index: 9999; display: none;
+            box-shadow: 0 0 10px #d4af37;
+            transition: opacity 0.2s;
+        }
+
+        #instruction {
+            position: absolute; top: 5%; width: 100%; text-align: center;
             color: #d4af37; font-size: 24px; letter-spacing: 2px;
-            pointer-events: none; z-index: 10; 
+            pointer-events: none; z-index: 10;
             text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
             transition: opacity 0.5s;
         }
@@ -40,8 +50,8 @@
         .label {
             width: 340px; max-height: 45vh; overflow-y: auto; pointer-events: auto;
             text-align: center; color: #fff; padding: 20px;
-            background: rgba(10, 5, 20, 0.95); 
-            border: 1px solid rgba(212, 175, 55, 0.5); 
+            background: rgba(10, 5, 20, 0.95);
+            border: 1px solid rgba(212, 175, 55, 0.5);
             box-shadow: 0 0 30px rgba(0,0,0,0.9);
             border-radius: 8px; backdrop-filter: blur(5px);
             transform: translateY(50px); transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -118,7 +128,7 @@
             z-index: 200; opacity: 0; pointer-events: none; transition: all 0.5s ease;
             box-shadow: 0 0 30px rgba(212, 175, 55, 0.3); text-transform: uppercase; letter-spacing: 3px;
         }
-        #restart-btn:hover { 
+        #restart-btn:hover {
             background: #d4af37; color: #000; box-shadow: 0 0 50px rgba(212, 175, 55, 0.8); transform: translate(-50%, -50%) scale(1.1);
         }
         #restart-btn span { font-size: 14px; display: block; margin-top: 5px; font-family: "Noto Serif SC", serif; letter-spacing: 1px; }
@@ -142,6 +152,7 @@
     </div>
 
     <div id="instruction">准备仪式...</div>
+    <div id="finger-cursor"></div>
     
     <div class="label-container" id="labels">
         <div class="label" id="res-past">
@@ -165,159 +176,159 @@
 <script>
     // --- 0. 塔罗牌数据 (时空维度全解析版) ---
     const tarotData = [
-        { 
-            name: "The Fool", zh: "愚者", meaning: "New beginnings, innocence.", 
+        {
+            name: "The Fool", zh: "愚者", meaning: "New beginnings, innocence.",
             advice_past: "Past: You took a bold leap of faith that started your current journey. Your innocence was your strength.<br>过去：你曾勇敢地迈出了信心的一跃，那份赤子之心开启了你现在的旅程。",
             advice_present: "Present: You are standing at a cliff's edge, ready for a new chapter. Don't overthink; just go.<br>现在：你正站在悬崖边缘，准备开启新篇章。不要过度思考，相信直觉，出发吧。",
             advice_future: "Future: A completely new path awaits. Embrace the unknown with an open heart; infinite potential lies ahead.<br>未来：一条全新的道路在等待着你。张开双臂拥抱未知，无限的潜能就在前方。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/9/90/RWS_Tarot_00_Fool.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/9/90/RWS_Tarot_00_Fool.jpg"
         },
-        { 
-            name: "The Magician", zh: "魔术师", meaning: "Manifestation, power.", 
+        {
+            name: "The Magician", zh: "魔术师", meaning: "Manifestation, power.",
             advice_past: "Past: You realized your potential and gathered the skills you possess today.<br>过去：你意识到了自己的潜能，并积累了今天所拥有的技能。",
             advice_present: "Present: You have all the tools you need right now. Action is required to manifest your will.<br>现在：你已具备所有成功的要素。现在需要的是行动，将你的意志转化为现实。",
             advice_future: "Future: You will master your destiny. Success comes from applying your willpower effectively.<br>未来：你将掌握自己的命运。成功源于有效地运用你的意志力和资源。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/de/RWS_Tarot_01_Magician.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/de/RWS_Tarot_01_Magician.jpg"
         },
-        { 
-            name: "The High Priestess", zh: "女祭司", meaning: "Intuition, mystery.", 
+        {
+            name: "The High Priestess", zh: "女祭司", meaning: "Intuition, mystery.",
             advice_past: "Past: You followed your intuition or uncovered a secret that guided you here.<br>过去：你跟随了直觉，或是发现了一个指引你来到此处的秘密。",
             advice_present: "Present: Pause and listen. The answers are not outside, but hidden within your subconscious.<br>现在：停下来倾听。答案不在外界，而隐藏在你潜意识的深处。",
             advice_future: "Future: Hidden knowledge will be revealed. Trust your inner voice to guide you through the mystery.<br>未来：隐藏的知识将被揭示。相信你内心的声音，它会带你穿过迷雾。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/8/88/RWS_Tarot_02_High_Priestess.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/8/88/RWS_Tarot_02_High_Priestess.jpg"
         },
-        { 
-            name: "The Empress", zh: "皇后", meaning: "Nature, abundance.", 
+        {
+            name: "The Empress", zh: "皇后", meaning: "Nature, abundance.",
             advice_past: "Past: A time of comfort, nurturing, and material abundance has shaped you.<br>过去：一段舒适、被滋养和物质丰盛的时光塑造了现在的你。",
             advice_present: "Present: Create and nurture. Connect with nature or bring a new idea to life.<br>现在：去创造和滋养。与自然连接，或将一个新的想法孕育诞生。",
             advice_future: "Future: A harvest is coming. Your efforts will bear fruit in abundance and beauty.<br>未来：丰收即将来临。你的努力将结出丰硕和美丽的果实。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/d2/RWS_Tarot_03_Empress.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/d2/RWS_Tarot_03_Empress.jpg"
         },
-        { 
-            name: "The Emperor", zh: "皇帝", meaning: "Authority, structure.", 
+        {
+            name: "The Emperor", zh: "皇帝", meaning: "Authority, structure.",
             advice_past: "Past: A strong authority figure or a structured environment established your discipline.<br>过去：一位权威人物或严谨的环境建立了你的纪律性。",
             advice_present: "Present: Take control. Establish order and boundaries in your current chaos.<br>现在：掌控局面。在当下的混乱中建立秩序和界限，展现领导力。",
             advice_future: "Future: You will build a solid foundation. Stability and success come through structure.<br>未来：你将建立坚实的基础。通过规划和结构，你将获得长久的稳定。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/c/c3/RWS_Tarot_04_Emperor.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/c/c3/RWS_Tarot_04_Emperor.jpg"
         },
-        { 
-            name: "The Hierophant", zh: "教皇", meaning: "Tradition, conformity.", 
+        {
+            name: "The Hierophant", zh: "教皇", meaning: "Tradition, conformity.",
             advice_past: "Past: You followed tradition or were guided by a mentor/group.<br>过去：你遵循了传统，或受到了一位导师/团体的指引。",
             advice_present: "Present: Seek wisdom from established systems. It is time to learn, not to rebel.<br>现在：从既定体系中寻求智慧。现在是学习和融入的时刻，而非叛逆。",
             advice_future: "Future: You will find your place within a larger structure or become a mentor yourself.<br>未来：你将在更大的体系中找到位置，甚至自己成為指引他人的导师。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/8/8d/RWS_Tarot_05_Hierophant.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/8/8d/RWS_Tarot_05_Hierophant.jpg"
         },
-        { 
-            name: "The Lovers", zh: "恋人", meaning: "Love, choices.", 
+        {
+            name: "The Lovers", zh: "恋人", meaning: "Love, choices.",
             advice_past: "Past: A significant relationship or choice defined your path.<br>过去：一段重要的关系或选择定义了你的道路。",
             advice_present: "Present: You face a choice of values. Listen to your heart to find harmony.<br>现在：你面临价值观的抉择。倾听内心，寻找真正和谐的方案。",
             advice_future: "Future: Union and alignment. You will find a partnership or path that completes you.<br>未来：结合与一致。你将找到那个能讓你完整的伴侣或道路。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/3/3a/RWS_Tarot_06_Lovers.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/3/3a/RWS_Tarot_06_Lovers.jpg"
         },
-        { 
-            name: "The Chariot", zh: "战车", meaning: "Willpower, victory.", 
+        {
+            name: "The Chariot", zh: "战车", meaning: "Willpower, victory.",
             advice_past: "Past: You overcame obstacles through sheer willpower and determination.<br>过去：你凭借纯粹的意志力和决心克服了重重障碍。",
             advice_present: "Present: Move forward with focus. Control your opposing emotions to win.<br>现在：专注前行。驾驭你内心对立的情绪，胜利就在眼前。",
             advice_future: "Future: Victory is assured if you remain disciplined and focused on the goal.<br>未来：只要保持自律并锁定目标，胜利是必然的。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/9/9b/RWS_Tarot_07_Chariot.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/9/9b/RWS_Tarot_07_Chariot.jpg"
         },
-        { 
-            name: "Strength", zh: "力量", meaning: "Courage, compassion.", 
+        {
+            name: "Strength", zh: "力量", meaning: "Courage, compassion.",
             advice_past: "Past: You handled a difficult situation with patience and inner strength.<br>过去：你用耐心和内在力量处理了一个困难的局面。",
             advice_present: "Present: Have courage. Approach your challenges with gentleness, not force.<br>现在：保持勇气。用温柔而非强力去面对挑战，以柔克刚。",
             advice_future: "Future: You will master your fears. True strength comes from compassion and endurance.<br>未来：你将战胜恐惧。真正的力量来自于同理心和持久的忍耐。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/f/f5/RWS_Tarot_08_Strength.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/f/f5/RWS_Tarot_08_Strength.jpg"
         },
-        { 
-            name: "The Hermit", zh: "隐士", meaning: "Solitude, guidance.", 
+        {
+            name: "The Hermit", zh: "隐士", meaning: "Solitude, guidance.",
             advice_past: "Past: A period of loneliness or soul-searching helped you find yourself.<br>过去：一段孤独或灵魂探索的时期帮助你找到了自我。",
             advice_present: "Present: Withdraw and reflect. The answers you need are in the silence.<br>现在：隐退与反思。你需要的答案就在宁静之中。",
             advice_future: "Future: You will emerge with wisdom. Your inner light will guide your path forward.<br>未来：你将带着智慧归来。你内在的光芒将指引你前行的路。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/4/4d/RWS_Tarot_09_Hermit.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/4/4d/RWS_Tarot_09_Hermit.jpg"
         },
-        { 
-            name: "Wheel of Fortune", zh: "命运之轮", meaning: "Karma, destiny.", 
+        {
+            name: "Wheel of Fortune", zh: "命运之轮", meaning: "Karma, destiny.",
             advice_past: "Past: A stroke of luck or a sudden change shifted your life's course.<br>过去：一次运气或突然的变故改变了你的人生轨迹。",
             advice_present: "Present: The wheel is turning. Adapt to changes; nothing stays the same.<br>现在：命运之轮正在转动。适应变化，没有什么是永恒不变的。",
             advice_future: "Future: Good fortune awaits. Trust the cycle; you are moving toward a better phase.<br>未来：好运在等待。相信周期，你正走向一个更好的人生阶段。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/3/3c/RWS_Tarot_10_Wheel_of_Fortune.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/3/3c/RWS_Tarot_10_Wheel_of_Fortune.jpg"
         },
-        { 
-            name: "Justice", zh: "正义", meaning: "Fairness, truth.", 
+        {
+            name: "Justice", zh: "正义", meaning: "Fairness, truth.",
             advice_past: "Past: A decision was made, and you are living its consequences now.<br>过去：一个决定已经做出，你正在经历它带来的结果。",
             advice_present: "Present: Be honest and fair. Weigh your options carefully before acting.<br>现在：保持诚实和公平。在行动前仔细权衡你的选择。",
             advice_future: "Future: Balance will be restored. You will receive exactly what you deserve.<br>未来：平衡将被恢复。你将得到你应得的一切，因果不虚。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/e/e0/RWS_Tarot_11_Justice.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/e/e0/RWS_Tarot_11_Justice.jpg"
         },
-        { 
-            name: "The Hanged Man", zh: "倒吊人", meaning: "Surrender, perspective.", 
+        {
+            name: "The Hanged Man", zh: "倒吊人", meaning: "Surrender, perspective.",
             advice_past: "Past: You felt stuck or had to sacrifice something important.<br>过去：你曾感到停滞不前，或不得不牺牲某些重要的东西。",
             advice_present: "Present: Let go of control. Change your perspective to see the truth.<br>现在：放手，不要试图控制。换个角度看世界，你會看到真相。",
             advice_future: "Future: Enlightenment comes through surrender. A delay will lead to a better outcome.<br>未来：臣服带来觉悟。暂时的延误将导致更好的结果。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/2/2b/RWS_Tarot_12_Hanged_Man.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/2/2b/RWS_Tarot_12_Hanged_Man.jpg"
         },
-        { 
-            name: "Death", zh: "死神", meaning: "Endings, change.", 
+        {
+            name: "Death", zh: "死神", meaning: "Endings, change.",
             advice_past: "Past: A major chapter ended, forcing you to change completely.<br>过去：一个重要的篇章结束了，迫使你彻底改变。",
             advice_present: "Present: Let it go. Allow the old self to die so the new you can be born.<br>现在：放手吧。让旧的自我死去，新的你才能诞生。",
             advice_future: "Future: Transformation is inevitable. Embrace the new beginning that follows the end.<br>未来：蜕变是不可避免的。拥抱结束之后随之而来的全新开始。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/d7/RWS_Tarot_13_Death.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/d7/RWS_Tarot_13_Death.jpg"
         },
-        { 
-            name: "Temperance", zh: "节制", meaning: "Balance, patience.", 
+        {
+            name: "Temperance", zh: "节制", meaning: "Balance, patience.",
             advice_past: "Past: You learned to compromise and find balance in extremes.<br>过去：你学会了妥协，并在极端中找到了平衡。",
             advice_present: "Present: Practice patience and moderation. Heal and integrate your energies.<br>现在：练习耐心和适度。疗愈并整合你的能量，不要急躁。",
             advice_future: "Future: Inner peace and harmony. You will find the perfect blend for your life.<br>未来：内心的平静与和谐。你将找到适合你生活的完美平衡点。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/f/f8/RWS_Tarot_14_Temperance.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/f/f8/RWS_Tarot_14_Temperance.jpg"
         },
-        { 
-            name: "The Devil", zh: "恶魔", meaning: "Addiction, restriction.", 
+        {
+            name: "The Devil", zh: "恶魔", meaning: "Addiction, restriction.",
             advice_past: "Past: You were trapped by materialism or an unhealthy attachment.<br>过去：你曾被物质主义或不健康的关系所困。",
             advice_present: "Present: Break the chains. Realize that your limitations are self-imposed.<br>现在：打破锁链。意识到你的限制其实是你自己强加的。",
             advice_future: "Future: Liberation. You will reclaim your power by facing your shadow.<br>未来：解放。通过直面你的阴影，你将重新夺回你的力量。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/5/55/RWS_Tarot_15_Devil.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/5/55/RWS_Tarot_15_Devil.jpg"
         },
-        { 
-            name: "The Tower", zh: "高塔", meaning: "Upheaval, revelation.", 
+        {
+            name: "The Tower", zh: "高塔", meaning: "Upheaval, revelation.",
             advice_past: "Past: A sudden shock destroyed your false foundations.<br>过去：一次突然的冲击摧毁了你虚假的基础。",
             advice_present: "Present: Everything is shaking. Let it fall; it wasn't built to last.<br>现在：一切都在动摇。让它倒塌吧，它本就不牢固。",
             advice_future: "Future: Rebuilding from truth. After the chaos, clarity will come.<br>未来：在真理之上重建。混乱过后，绝对的清晰将会到来。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/5/53/RWS_Tarot_16_Tower.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/5/53/RWS_Tarot_16_Tower.jpg"
         },
-        { 
-            name: "The Star", zh: "星星", meaning: "Hope, inspiration.", 
+        {
+            name: "The Star", zh: "星星", meaning: "Hope, inspiration.",
             advice_past: "Past: You found hope after a dark period.<br>过去：在一段黑暗时期后，你找到了希望。",
             advice_present: "Present: Have faith. You are being guided towards healing and renewal.<br>现在：保持信念。你正被指引向疗愈和新生的方向。",
             advice_future: "Future: Dreams come true. Your inspiration will lead to a bright reality.<br>未来：梦想成真。你的灵感将引领你走向光明的现实。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/db/RWS_Tarot_17_Star.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/db/RWS_Tarot_17_Star.jpg"
         },
-        { 
-            name: "The Moon", zh: "月亮", meaning: "Illusion, fear.", 
+        {
+            name: "The Moon", zh: "月亮", meaning: "Illusion, fear.",
             advice_past: "Past: You were confused or misled by illusions.<br>过去：你曾感到困惑，或被幻象误导。",
             advice_present: "Present: Face your fears. Things are not what they seem; trust your intuition.<br>现在：直面恐惧。事情并非表象那样，相信你的直觉。",
             advice_future: "Future: The fog will lift. Hidden truths will surface, bringing clarity.<br>未来：迷雾将散去。隐藏的真相将浮出水面，带来清晰。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/7/7f/RWS_Tarot_18_Moon.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/7/7f/RWS_Tarot_18_Moon.jpg"
         },
-        { 
-            name: "The Sun", zh: "太阳", meaning: "Success, vitality.", 
+        {
+            name: "The Sun", zh: "太阳", meaning: "Success, vitality.",
             advice_past: "Past: A time of joy and success gave you confidence.<br>过去：一段快乐和成功的时光给予了你自信。",
             advice_present: "Present: Shine brightly. Enjoy your success and share your happiness.<br>现在：尽情闪耀。享受你的成功，并分享你的快乐。",
             advice_future: "Future: Radiance and glory. Everything will turn out better than expected.<br>未来：光辉与荣耀。一切结果都会比你预期的更好。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/1/17/RWS_Tarot_19_Sun.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/1/17/RWS_Tarot_19_Sun.jpg"
         },
-        { 
-            name: "Judgement", zh: "审判", meaning: "Rebirth, calling.", 
+        {
+            name: "Judgement", zh: "审判", meaning: "Rebirth, calling.",
             advice_past: "Past: You realized you needed to change your life direction.<br>过去：你意识到你需要改变人生的方向。",
             advice_present: "Present: Make the call. Forgive yourself and rise to a higher purpose.<br>现在：做出决断。宽恕自己，响应更高阶的使命。",
             advice_future: "Future: Renewal. You will be reborn into a new version of yourself.<br>未来：新生。你将脱胎换骨，成为一个全新的自己。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/dd/RWS_Tarot_20_Judgement.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/d/dd/RWS_Tarot_20_Judgement.jpg"
         },
-        { 
-            name: "The World", zh: "世界", meaning: "Completion, travel.", 
+        {
+            name: "The World", zh: "世界", meaning: "Completion, travel.",
             advice_past: "Past: You achieved a major goal or completed a cycle.<br>过去：你达成了一个主要目标，或完成了一个周期。",
             advice_present: "Present: Integration. Celebrate your journey before starting the next.<br>现在：整合。在开始下一段旅程前，庆祝你的成就。",
             advice_future: "Future: Whole new world. Limitless possibilities and travel await you.<br>未来：崭新的世界。无限的可能性和旅程在等待着你。",
-            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/f/ff/RWS_Tarot_21_World.jpg" 
+            imageUrl: "https://upload.wikimedia.org/wikipedia/commons/f/ff/RWS_Tarot_21_World.jpg"
         }
     ];
 
@@ -343,7 +354,7 @@
         ctx.font = '36px "KaiTi", "STKaiti", "SimSun", serif'; ctx.fillStyle = '#aa8833'; ctx.fillText(data.zh, 256, 790);
 
         const texture = new THREE.CanvasTexture(canvas);
-        const img = new Image(); img.crossOrigin = "Anonymous"; 
+        const img = new Image(); img.crossOrigin = "Anonymous";
         img.onload = function() {
             ctx.drawImage(img, 58, 148, 396, 534); texture.needsUpdate = true;
             loadedImagesCount++;
@@ -368,7 +379,7 @@
                 gain.gain.setValueAtTime(0.02, now); gain.gain.linearRampToValueAtTime(0, now+0.1);
                 osc.start(now); osc.stop(now+0.1);
             } else if (type === 'select') {
-                osc.type = 'triangle'; osc.frequency.setValueAtTime(660, now); 
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(660, now);
                 gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now+1.5);
                 osc.start(now); osc.stop(now+1.5);
             } else if (type === 'reveal') {
@@ -398,21 +409,21 @@
     scene.add(starMesh);
 
     const cards = [];
-    const selectedCardObjects = []; 
+    const selectedCardObjects = [];
     const totalCards = 22;
-    let isFanned = false; 
-    let isGathered = false; 
+    let isFanned = false;
+    let isGathered = false;
     let selectedCount = 0;
     let isProcessing = false;
-    let isResetting = false; 
-    let groupRotation = 0; 
+    let isResetting = false;
+    let groupRotation = 0;
     let hoveredCard = null;
-    let revealTimeouts = []; // 用于存储和清理计时器
+    let revealTimeouts = [];
 
     const cardGeo = new THREE.BoxGeometry(2, 3.5, 0.02);
     let texBack;
     try { texBack = new THREE.TextureLoader().load('image_0.png'); } catch(e) {}
-    const matBack = new THREE.MeshStandardMaterial({ map: texBack, color: 0xffffff }); 
+    const matBack = new THREE.MeshStandardMaterial({ map: texBack, color: 0xffffff });
     const matGold = new THREE.MeshStandardMaterial({ color: 0xffaa00, roughness: 0.3, metalness: 0.8 });
     const matGreen = new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x00ff00, emissiveIntensity: 0.8 });
 
@@ -421,10 +432,10 @@
         const matFront = new THREE.MeshStandardMaterial({ map: texFront });
         const card = new THREE.Mesh(cardGeo, [matGold, matGold, matGold, matGold, matFront, matBack]);
         card.userData = { id: i, info: tarotData[i], originalAngle: 0 };
-        card.rotation.y = Math.PI; 
+        card.rotation.y = Math.PI;
         
         const angle = Math.random() * Math.PI * 2;
-        const dist = 18 + Math.random() * 10; 
+        const dist = 18 + Math.random() * 10;
         card.position.set(Math.cos(angle)*dist, Math.sin(angle)*dist, (Math.random()-0.5)*10);
         card.rotation.z = Math.random() * Math.PI;
         
@@ -434,6 +445,7 @@
 
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2(-999, -999);
+    const fingerCursor = document.getElementById('finger-cursor');
 
     function gatherCards() {
         if (isGathered || isFanned || isResetting) return;
@@ -448,15 +460,18 @@
     }
 
     function fanCards() {
-        if (isFanned || !isGathered || isResetting) return; 
+        if (isFanned || !isGathered || isResetting) return;
         isFanned = true;
         SoundFX.playTone('hover');
         setInstruction("Focus... Point with INDEX FINGER to select.", "凝神静气，使用【食指】对准并选取卡牌。");
+        // 显示调试光标
+        fingerCursor.style.display = 'block';
+
         const radius = 12;
         const shuffledCards = cards.sort(() => Math.random() - 0.5);
         shuffledCards.forEach((card, i) => {
             const angle = Math.PI + (i - totalCards/2) * 0.12;
-            card.userData.originalAngle = angle; 
+            card.userData.originalAngle = angle;
             gsap.to(card.position, { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius - 8, z: (i - totalCards/2) * 0.05, duration: 1.2, ease: "back.out(1.2)" });
             gsap.to(card.rotation, { x: 0, y: Math.PI, z: angle - Math.PI/2 + Math.PI, duration: 1.0 });
         });
@@ -485,6 +500,7 @@
         if (selectedCount === 2) setInstruction("One last card for the FUTURE...", "最后一张，预示【未来】...");
         if (selectedCount === 3) {
             setInstruction("The Fates are aligned...", "命运三女神已就位...");
+            fingerCursor.style.display = 'none'; // 隐藏光标
             cards.forEach(c => { if (!selectedCardObjects.includes(c)) gsap.to(c.position, { y: -20, duration: 1 }); });
             setTimeout(revealAll, 1500);
         }
@@ -501,19 +517,18 @@
         const labelIds = ['res-past', 'res-present', 'res-future'];
         selectedCardObjects.forEach((card, i) => {
             gsap.to(card.rotation, { y: 0, duration: 2, delay: i * 0.5, ease: "power2.inOut" });
-            gsap.to(card.scale, { x: 2.2, y: 2.2, z: 2.2, duration: 2, delay: i * 0.5 }); 
-            gsap.to(card.position, { y: 4.5, duration: 2, delay: i * 0.5 }); 
+            gsap.to(card.scale, { x: 2.2, y: 2.2, z: 2.2, duration: 2, delay: i * 0.5 });
+            gsap.to(card.position, { y: 4.5, duration: 2, delay: i * 0.5 });
             
             const info = card.userData.info;
             const div = document.getElementById(labelIds[i]);
             
             let adviceTitle = "";
             let adviceContent = "";
-            if (i === 0) { adviceTitle = "PAST / 过去"; adviceContent = info.advice_past; } 
-            else if (i === 1) { adviceTitle = "PRESENT / 现在"; adviceContent = info.advice_present; } 
+            if (i === 0) { adviceTitle = "PAST / 过去"; adviceContent = info.advice_past; }
+            else if (i === 1) { adviceTitle = "PRESENT / 现在"; adviceContent = info.advice_present; }
             else { adviceTitle = "FUTURE / 未来"; adviceContent = info.advice_future; }
 
-            // 使用数组存储计时器ID，以便在重置时清理
             let tId = setTimeout(() => {
                 div.innerHTML = `
                     <h2>${info.name.toUpperCase()}</h2>
@@ -540,45 +555,39 @@
 
     function resetExperience() {
         if(isResetting) return;
-        isResetting = true; 
+        isResetting = true;
 
-        // 1. 清理所有未执行的揭晓动画
         revealTimeouts.forEach(id => clearTimeout(id));
         revealTimeouts = [];
 
-        // 2. 隐藏按钮
         const btn = document.getElementById('restart-btn');
         btn.style.opacity = 0; btn.style.pointerEvents = 'none';
         
-        // 3. 强制隐藏文字容器
         const container = document.getElementById('labels');
         container.style.opacity = 0;
 
-        // 4. 重置标签内容为初始状态 (关键修复)
         const labelIds = ['res-past', 'res-present', 'res-future'];
         const sectionTitles = ['PAST', 'PRESENT', 'FUTURE'];
         labelIds.forEach((id, index) => {
             const el = document.getElementById(id);
-            el.style.opacity = 0; 
+            el.style.opacity = 0;
             el.style.transform = "translateY(50px)";
-            // 立即重置内容，防止下次显示时还残留旧数据
             el.innerHTML = `<h2>${sectionTitles[index]}</h2><div class="divider"></div><p>Waiting...</p>`;
         });
 
-        // 5. 重置变量
         selectedCardObjects.length = 0;
         selectedCount = 0;
         isFanned = false;
-        isGathered = false; 
+        isGathered = false;
         groupRotation = 0;
-        lastGesture = 'NONE'; 
+        lastGesture = 'NONE';
         hoveredCard = null;
+        fingerCursor.style.display = 'none';
 
-        // 6. 卡牌飞回
         cards.forEach(card => {
             card.material[0] = matGold; card.material[1] = matGold; card.material[2] = matGold; card.material[3] = matGold;
             const angle = Math.random() * Math.PI * 2;
-            const dist = 18 + Math.random() * 10; 
+            const dist = 18 + Math.random() * 10;
             gsap.to(card.scale, { x: 1, y: 1, z: 1, duration: 1 });
             gsap.to(card.position, { x: Math.cos(angle)*dist, y: Math.sin(angle)*dist, z: (Math.random()-0.5)*10, duration: 1.5, ease: "power2.inOut" });
             gsap.to(card.rotation, { x: 0, y: Math.PI, z: Math.random()*Math.PI, duration: 1 });
@@ -586,7 +595,7 @@
 
         setTimeout(() => {
             setInstruction("Cards are scattered nearby... Make a FIST to Gather.", "卡牌散落在四周... 请【握拳】汇聚能量。");
-            isResetting = false; 
+            isResetting = false;
         }, 1500);
     }
 
@@ -595,15 +604,51 @@
     function onResults(results) {
         if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
             mouse.x = -999; mouse.y = -999;
+            fingerCursor.style.opacity = 0;
             return;
         }
         const lm = results.multiHandLandmarks[0];
-        mouse.x = (1 - lm[8].x) * 2 - 1; 
-        mouse.y = -(lm[8].y * 2) + 1;
+        
+        // 更新鼠标坐标（基于食指指尖）
+        const newX = (1 - lm[8].x) * 2 - 1;
+        const newY = -(lm[8].y * 2) + 1;
+        
+        // 简单的平滑处理
+        mouse.x = mouse.x === -999 ? newX : mouse.x * 0.7 + newX * 0.3;
+        mouse.y = mouse.y === -999 ? newY : mouse.y * 0.7 + newY * 0.3;
 
-        const isFist = lm[8].y > lm[6].y && lm[12].y > lm[10].y; 
+        // 更新光标视觉位置
+        if(isFanned && !isProcessing && selectedCount < 3) {
+            fingerCursor.style.opacity = 1;
+            // 将 WebGL 坐标 (-1 到 1) 转换为屏幕像素
+            const cursorX = (mouse.x + 1) / 2 * window.innerWidth;
+            const cursorY = -(mouse.y - 1) / 2 * window.innerHeight;
+            fingerCursor.style.left = `${cursorX}px`;
+            fingerCursor.style.top = `${cursorY}px`;
+        } else {
+            fingerCursor.style.opacity = 0;
+        }
+
+        const isFist = lm[8].y > lm[6].y && lm[12].y > lm[10].y;
+        
+        // 优化：Open 手势 (更宽容)
         const isOpen = lm[8].y < lm[6].y && lm[12].y < lm[10].y && lm[16].y < lm[14].y;
-        const isPoint = lm[8].y < lm[6].y && lm[12].y > lm[10].y; 
+        
+        // --- 核心优化：isPoint (食指) 识别逻辑 ---
+        // 1. 食指必须是伸直的 (指尖高于关节)
+        const isIndexExtended = lm[8].y < lm[6].y;
+        
+        // 2. 中指可以是弯曲的，或者虽然伸直但位置明显低于食指
+        // (旧逻辑只允许中指完全弯曲，导致稍微松开就识别失败)
+        // 0.05 是一个垂直高度差阈值
+        const isMiddleFoldedOrLower = lm[12].y > lm[10].y || lm[12].y > (lm[8].y + 0.05);
+
+        // 3. 无名指同理
+        const isRingFoldedOrLower = lm[16].y > lm[14].y || lm[16].y > (lm[8].y + 0.05);
+
+        // 只有当不是全手张开时，才判定为“指”
+        const isPoint = isIndexExtended && isMiddleFoldedOrLower && isRingFoldedOrLower && !isOpen;
+        // ------------------------------------------
         
         if(!isResetting) {
             if (isFist) { if (!isGathered) { gatherCards(); lastGesture = 'FIST'; } }
@@ -611,8 +656,15 @@
             if (isPoint && isFanned) { pickCard(); lastGesture = 'POINT'; }
         }
     }
+    
+    // 调整 Hands 参数：降低 minDetectionConfidence 以提高识别率
     const hands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
-    hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.5 });
+    hands.setOptions({ 
+        maxNumHands: 1, 
+        modelComplexity: 1, 
+        minDetectionConfidence: 0.6, // 降低一点置信度，防止丢手
+        minTrackingConfidence: 0.5 
+    });
     hands.onResults(onResults);
     const cameraUtils = new Camera(videoElement, { onFrame: async () => { await hands.send({image: videoElement}); }, width: 320, height: 240 });
 
@@ -627,24 +679,27 @@
 
     function animate() {
         requestAnimationFrame(animate);
-        starMesh.rotation.y += 0.0005; 
+        starMesh.rotation.y += 0.0005;
         
         if (isFanned && !isResetting && selectedCount < 3) {
             raycaster.setFromCamera(mouse, camera);
             const intersects = raycaster.intersectObjects(cards);
             if (hoveredCard && (!intersects.length || intersects[0].object !== hoveredCard)) {
-                if (!selectedCardObjects.includes(hoveredCard)) { 
+                if (!selectedCardObjects.includes(hoveredCard)) {
                     hoveredCard.material[0] = matGold; hoveredCard.material[1] = matGold; hoveredCard.material[2] = matGold; hoveredCard.material[3] = matGold;
-                    gsap.to(hoveredCard.scale, { x: 1, y: 1, z: 1, duration: 0.3 }); 
+                    gsap.to(hoveredCard.scale, { x: 1, y: 1, z: 1, duration: 0.3 });
                 }
                 hoveredCard = null;
+                fingerCursor.style.borderColor = '#d4af37'; // 光标恢复金色
             }
             if (intersects.length > 0) {
                 const target = intersects[0].object;
                 if (!selectedCardObjects.includes(target)) {
                     hoveredCard = target;
+                    // 悬停时变绿
                     target.material[0] = matGreen; target.material[1] = matGreen; target.material[2] = matGreen; target.material[3] = matGreen;
                     gsap.to(target.scale, { x: 1.15, y: 1.15, z: 1.15, duration: 0.3 });
+                    fingerCursor.style.borderColor = '#00ff00'; // 光标变绿提示可点击
                 }
             }
         }
@@ -653,12 +708,12 @@
              cards.forEach(card => {
                  card.rotation.x += 0.002;
                  card.rotation.y += 0.003;
-                 card.position.y += Math.sin(Date.now() * 0.001 + card.id) * 0.02; 
+                 card.position.y += Math.sin(Date.now() * 0.001 + card.id) * 0.02;
              });
         }
 
         if (isFanned && selectedCount < 3) {
-            groupRotation -= 0.03; 
+            groupRotation -= 0.03;
             const radius = 12;
             cards.forEach((card, i) => {
                 if (!selectedCardObjects.includes(card)) {
